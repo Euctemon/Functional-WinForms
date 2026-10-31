@@ -1,0 +1,35 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Entities\KlesliSets.fs" />
+    <Compile Include="Entities\KlesliElement.fs" />
+    <Compile Include="Entities\KlesliAttribute.fs" />
+    <Compile Include="Entities\KlesliOperation.fs" />
+    <Compile Include="Entities\KlesliArchetype.fs" />
+    <Compile Include="Entities\KlesliConnector.fs" />
+    <Compile Include="Entities\KlesliContext.fs" />
+    <Compile Include="Database\Core\Context.fs" />
+    <Compile Include="Database\Core\Pull.fs" />
+    <Compile Include="Database\Core\Push.fs" />
+    <Compile Include="Database\Tree\Tree.fs" />
+    <Compile Include="Database\Utilities\Dump.fs" />
+    <Compile Include="Database\Utilities\Fill.fs" />
+    <Compile Include="Application\Nodes.fs" />
+    <Compile Include="Application\Skeleton.fs" />
+    <Compile Include="Application\Behaviour.fs" />
+    <Compile Include="Application\Wiring.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.13" />
+  </ItemGroup>
+
+</Project>
