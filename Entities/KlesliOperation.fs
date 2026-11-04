@@ -1,7 +1,5 @@
 ﻿namespace KlesliEntities
 
-open KlesliSets
-
 type KlesliOperation () =
     member val Id = 0 with get, set
     member val Name = "" with get, set

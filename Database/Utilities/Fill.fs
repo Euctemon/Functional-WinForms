@@ -3,7 +3,7 @@
 module Fill =
     
     open KlesliEntities
-    open KlesliSets
+    open KlesliProperties
 
     type private tree =
         | TElem of KlesliElement * tree list

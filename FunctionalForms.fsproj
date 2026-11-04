@@ -8,13 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="Entities\KlesliSets.fs" />
+    <Compile Include="Entities\KlesliDescriptors.fs" />
+    <Compile Include="Entities\KlesliProperties.fs" />
     <Compile Include="Entities\KlesliElement.fs" />
     <Compile Include="Entities\KlesliAttribute.fs" />
     <Compile Include="Entities\KlesliOperation.fs" />
     <Compile Include="Entities\KlesliArchetype.fs" />
     <Compile Include="Entities\KlesliConnector.fs" />
-    <Compile Include="Entities\KlesliContext.fs" />
     <Compile Include="Database\Core\Context.fs" />
     <Compile Include="Database\Core\Pull.fs" />
     <Compile Include="Database\Core\Push.fs" />

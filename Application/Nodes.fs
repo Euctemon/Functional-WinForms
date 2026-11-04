@@ -1,42 +1,58 @@
 ﻿namespace KlesliApplication
-    
+
 [<System.Flags>]
-type ShowEnum =
+type Show =
     | ShowAttributes = 1
     | ShowOperations = 2
+    | ShowArchetypes = 4
 
 module Nodes =
 
+    open KlesliDatabase
     open KlesliEntities
     open System.Windows.Forms
 
-    let elementTreeNode (klesliElement: KlesliElement) =
+    let elementNode (klesliElement: KlesliElement) =
         TreeNode (Text = klesliElement.Name, Tag = klesliElement)
 
-    let attributeTreeNode (klesliAtribute: KlesliAttribute) =
+    let attributeNode (klesliAtribute: KlesliAttribute) =
         TreeNode (Text = klesliAtribute.Name, Tag = klesliAtribute)
 
-    let operationTreeNode (klesliOperation: KlesliOperation) =
+    let operationNode (klesliOperation: KlesliOperation) =
         TreeNode (Text = klesliOperation.Name, Tag = klesliOperation)
 
-    let rec entityTreeNode (show: ShowEnum) ({Element = elem ; Attributes = ats; Operations = ops; SubElements = subs}: KlesliNode) =
-        let root = elementTreeNode elem
+    let archetypeNode (klesliArchetype: KlesliArchetype) =
+        TreeNode (Text = klesliArchetype.Name, Tag = klesliArchetype)
 
-        if show.HasFlag ShowEnum.ShowAttributes
-        then ats
-            |> List.map attributeTreeNode
-            |> List.toArray
-            |> fun x -> root.Nodes.AddRange x
+    let rec entityNode (show: Show) (context: Context) (currentId: Id<KlesliElement>) =
+        match context.Elements.TryFind currentId with
+        | None -> None
+        | Some data ->
+            let root = elementNode data.Element
 
-        if show.HasFlag ShowEnum.ShowOperations
-        then ops
-            |> List.map operationTreeNode
-            |> List.toArray
-            |> fun x -> root.Nodes.AddRange x
+            if show.HasFlag Show.ShowAttributes
+            then data.Attributes
+                |> List.map attributeNode
+                |> List.toArray
+                |> fun array -> root.Nodes.AddRange array
+            
+            if show.HasFlag Show.ShowOperations
+            then data.Operations
+                |> List.map operationNode
+                |> List.toArray
+                |> fun array -> root.Nodes.AddRange array
 
-        subs
-        |> List.map (entityTreeNode show)
-        |> List.toArray
-        |> fun x -> root.Nodes.AddRange x
+            if show.HasFlag Show.ShowArchetypes
+            then data.Archetype
+                |> Option.map archetypeNode
+                |> Option.iter (root.Nodes.Add >> ignore)
 
-        root
+            match context.Children.TryFind currentId with
+            | None -> ()
+            | Some children ->
+                children
+                |> List.choose (entityNode show context)
+                |> List.toArray
+                |> fun array -> root.Nodes.AddRange array
+       
+            Some root

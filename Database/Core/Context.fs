@@ -5,7 +5,7 @@ open System.Collections.Generic
 open Microsoft.EntityFrameworkCore
 open Microsoft.Data.Sqlite
 open KlesliEntities
-open KlesliSets
+open KlesliProperties
 
 type KlesliDbContext(options: DbContextOptions<KlesliDbContext>) =
     inherit DbContext(options)

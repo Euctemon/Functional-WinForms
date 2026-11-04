@@ -1,31 +1,40 @@
 ﻿namespace KlesliApplication
 
+open KlesliEntities
+
 type ModelMessage =
 | AttributesChecked of bool
 | OperationsChecked of bool
-| NodeFocused of int
-| NodeRestored
+| ArchetypesChecked of bool
+| FocusClicked of Id<KlesliElement>
+| DefocusClicked
 
 module Behaviour =
     
-    let private setFlag (flag: ShowEnum) (check: bool) (current: ShowEnum) =
+    let private setFlag (flag: Show) (check: bool) (current: Show) =
         if check
         then flag ||| current
         else ~~~flag &&& current
 
     let update (message: ModelMessage) (state: ModelState) : ModelState =
         match message with
-        | AttributesChecked check -> { state with ShowState = setFlag ShowEnum.ShowAttributes check state.ShowState }
-        | OperationsChecked check -> { state with ShowState = setFlag ShowEnum.ShowOperations check state.ShowState }
-        | NodeFocused id -> { state with Subtree = KlesliEntities.NodeUtilities.tryFindSubtree id state.Tree }
-        | NodeRestored -> { state with Subtree = None }
+        | AttributesChecked check -> { state with Show = setFlag Show.ShowAttributes check state.Show }
+        | OperationsChecked check -> { state with Show = setFlag Show.ShowOperations check state.Show }
+        | ArchetypesChecked check -> { state with Show = setFlag Show.ShowOperations check state.Show }
+        | FocusClicked id -> { state with Focus = Some id }
+        | DefocusClicked -> { state with Focus = None }
 
     let render (skeleton: ModelSkeleton) (state: ModelState) : unit =
-        let currentTree =
-            match state.Subtree with
-            | Some subtree -> subtree
-            | None -> state.Tree
-
         skeleton.TreeView.Nodes.Clear ()
-        skeleton.TreeView.Nodes.Add(Nodes.entityTreeNode state.ShowState currentTree) |> ignore
-        skeleton.TreeView.ExpandAll () |> ignore
+
+        match state.Root with
+        | None -> ()
+        | Some context ->
+            
+            state.Focus
+            |> Option.defaultValue context.RootId
+            |> Nodes.entityNode state.Show context.Context
+            |> Option.map (skeleton.TreeView.Nodes.Add)
+            |> ignore
+        
+            skeleton.TreeView.ExpandAll () |> ignore

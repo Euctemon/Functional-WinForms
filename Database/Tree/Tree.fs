@@ -2,12 +2,6 @@
 
 open KlesliEntities
 
-/// Takzvaný phantom type, který využívá typovoou proměnnou jako označení.
-/// Tento typ se hodí k rozlišení identifikátorů mající stejný typ jako například
-/// klíče založené na id v kontextu.
-[<Struct>]
-type Id<'T> = Id of int
-
 type Node = {
     Element: KlesliElement
     Attributes: KlesliAttribute list
@@ -30,7 +24,7 @@ type RootedNode = {
 module Tree =
 
     let elementId (element: KlesliElement) : Id<KlesliElement> = Id element.Id
-    
+
     let connectorId (connector: KlesliConnector) : Id<KlesliConnector> = Id connector.Id
 
     let initContext () : Context = {
@@ -81,7 +75,6 @@ module Tree =
         | Error id -> Some id
         | Ok list -> None
 
-
     module Untracked =
 
         let private fetchNode (db: KlesliDbContext) (element: KlesliElement) =
@@ -110,7 +103,14 @@ module Tree =
 
                     fetchList db updated (other @ children)
 
-        let fetch (db: KlesliDbContext) (element: KlesliElement) = fetchList db (initContext ()) [element]
+        let fetchContext (db: KlesliDbContext) (element: KlesliElement) =
+            fetchList db (initContext ()) [element]
+
+        let fetchRootedNode (db: KlesliDbContext) (element: KlesliElement) =
+            {
+                RootId = elementId element;
+                Context = fetchContext db element;
+            }
 
     module Tracked =
 
@@ -140,4 +140,11 @@ module Tree =
 
                     fetchList db updated (other @ children)
 
-        let fetch (db: KlesliDbContext) (element: KlesliElement) = fetchList db (initContext ()) [element]
+        let fetchContext (db: KlesliDbContext) (element: KlesliElement) =
+            fetchList db (initContext ()) [element]
+
+        let fetchRootedNode (db: KlesliDbContext) (element: KlesliElement) =
+            {
+                RootId = elementId element;
+                Context = fetchContext db element;
+            }

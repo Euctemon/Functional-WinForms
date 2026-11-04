@@ -25,20 +25,13 @@ let main _ =
     context.Database.EnsureCreated() |> ignore
     Fill.seedDatabase context
 
-    Dump.readTableNames connection
-    |> Seq.collect (Dump.readTableRows connection)
-    |> String.concat "\n"
-    |> MessageBox.Show
-    |> ignore
-
-    let tree = Pull. context 1
-               |> Option.defaultValue (new KlesliElement(Name = "failed root"))
-               |> fun e -> {Element = e; Attributes = []; Operations = []; SubElements = []}
+    let root = Pull.Untracked.elementById context 1
+               |> Option.map (Tree.Untracked.fetchRootedNode context)
 
     let state = {
-        ShowState = KlesliApplication.ShowEnum.ShowAttributes ||| KlesliApplication.ShowEnum.ShowOperations
-        Tree = tree
-        Subtree = None
+        Show = KlesliApplication.Show.ShowAttributes ||| KlesliApplication.Show.ShowOperations ||| KlesliApplication.Show.ShowArchetypes
+        Root = root
+        Focus = None
     }
 
     let skeleton = KlesliApplication.Skeleton.makeSkeleton ()
