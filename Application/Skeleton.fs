@@ -2,7 +2,9 @@
 
 open KlesliEntities
 open KlesliDatabase
+open System
 open System.Windows.Forms
+open System.Runtime.InteropServices
 
 type ModelState = {
     Show: Show
@@ -20,9 +22,49 @@ type ModelSkeleton = {
     Form: Form
 }
 
+module private NativeConfiguration =
+    [<DllImport("uxtheme.dll", CharSet = CharSet.Unicode)>]
+    extern int SetWindowTheme(IntPtr hWnd, string pszSubAppName, string pszSubIdList)
+
+    [<DllImport("user32.dll")>]
+    extern bool ShowScrollBar(IntPtr hWnd, int wBar, bool bShow)
+
+module private SkeletonConfiguration =
+
+    let configureMainSplit (split: SplitContainer) =
+        split.Panel1MinSize <- 300
+        split.Panel2MinSize <- 200
+        split.SplitterDistance <- 280
+
+    let configureSideSplit (split: SplitContainer) =
+        split.Panel1MinSize <- 200
+        split.Panel2MinSize <- 200
+        split.SplitterDistance <- split.Height / 2
+        
+
 module Skeleton =
 
-    open System
+    let private makeTreeView () =
+        let treeView =
+            new TreeView(Dock = DockStyle.Fill,
+                         BorderStyle = BorderStyle.None,
+                         ShowLines = false,
+                         HideSelection = false,
+                         ItemHeight = 26,
+                         Indent = 22)
+
+        treeView.HandleCreated.Add(fun _ ->
+            NativeConfiguration.SetWindowTheme(treeView.Handle, "explorer", null)
+            |> ignore
+        )
+
+        treeView
+
+    let private makeWrapPanel () =
+        new Panel(Dock = DockStyle.Fill,
+                  BackColor = Drawing.Color.White,
+                  Padding = Padding(10,10,10,10),
+                  Margin = Padding(10,10,10,10))
 
     let private makeCheckbox (text: string) (check: bool) =
         new CheckBox(Text = text,
@@ -35,25 +77,34 @@ module Skeleton =
                    AutoSize = true,
                    Margin = Padding(0,0,24,0))
 
-    let private makeTreeView () =
-        new TreeView(Dock = DockStyle.Fill,
-                     BorderStyle = BorderStyle.None,
-                     ShowLines = false,
-                     HideSelection = false,
-                     ItemHeight = 26,
-                     Indent = 22)
-
     let private makeUpperPanel () =
-        new FlowLayoutPanel(Dock = DockStyle.Fill,
+        new FlowLayoutPanel(Dock = DockStyle.Top,
+                            Height = 70,
                             Padding = Padding(16, 14, 16, 8),
                             BackColor = Drawing.Color.WhiteSmoke)
 
-    let private makeHorizontalSplit () =
+    // levý panel si drží svoji velikost
+    let private makeMainSplit () =
         new SplitContainer(Dock = DockStyle.Fill,
-                            Orientation = Orientation.Horizontal,
-                            FixedPanel = FixedPanel.Panel1,
-                            IsSplitterFixed = true,
-                            SplitterDistance = 56)
+                        Orientation = Orientation.Vertical,
+                        FixedPanel = FixedPanel.Panel1,
+                        SplitterWidth = 6)
+
+
+    // oba panely se mění proporcionálně
+    let private makeSideSplit () =
+        new SplitContainer(Dock = DockStyle.Fill,
+                           Orientation = Orientation.Horizontal,
+                           FixedPanel = FixedPanel.None,
+                           SplitterWidth = 6)
+
+    let private makePropertyPanel () =
+        new Panel(Dock = DockStyle.Fill,
+                  BackColor = Drawing.Color.White)
+
+    let private makeConnectorPanel () =
+        new Panel(Dock = DockStyle.Fill,
+                  BackColor = Drawing.Color.White)
 
     let private makeForm () =
         new Form(Text = "Klesli tree viewer",
@@ -61,8 +112,7 @@ module Skeleton =
                  StartPosition = FormStartPosition.CenterScreen)
 
     let makeSkeleton () : ModelSkeleton =
-        let form = makeForm ()
-
+        // options panel
         let attributeCheckbox = makeCheckbox "Attributes" true
         let operationCheckbox = makeCheckbox "Operations" true
         let archetypeCheckbox = makeCheckbox "Archetypes" true
@@ -70,21 +120,43 @@ module Skeleton =
         let defocusButton = makeButton "Defocus"
 
         let options = makeUpperPanel ()
-        let treeView = makeTreeView ()
-        let split = makeHorizontalSplit ()
-
+        
         options.Controls.AddRange [|
-            attributeCheckbox :> Control;
-            operationCheckbox :> Control;
-            archetypeCheckbox :> Control;
-            focusButton :> Control;
+            attributeCheckbox :> Control
+            operationCheckbox :> Control
+            archetypeCheckbox :> Control
+            focusButton :> Control
             defocusButton :> Control
             |]
 
-        split.Panel1.Controls.Add options
-        split.Panel2.Controls.Add treeView
-        form.Controls.Add split
+        // tree view, properties a connectors
+        let wrapPanel = makeWrapPanel ()
+        let treeView = makeTreeView ()
+        let propertyPanel = makePropertyPanel ()
+        let connectorPanel = makeConnectorPanel ()
 
+        let mainSplit = makeMainSplit ()
+        let sideSplit = makeSideSplit ()
+                
+        wrapPanel.Controls.Add treeView
+        mainSplit.Panel1.Controls.Add wrapPanel
+        mainSplit.Panel2.Controls.Add sideSplit
+
+        sideSplit.Panel1.Controls.Add propertyPanel
+        sideSplit.Panel2.Controls.Add connectorPanel
+
+        // main form
+        let form = makeForm ()
+
+        form.Controls.Add mainSplit
+        form.Controls.Add options
+        
+        form.Load.Add(fun _ ->
+            SkeletonConfiguration.configureMainSplit mainSplit
+            SkeletonConfiguration.configureSideSplit sideSplit
+        )
+
+        // model skeleton
         {
             AttributeCheckbox = attributeCheckbox
             OperationCheckBox = operationCheckbox
