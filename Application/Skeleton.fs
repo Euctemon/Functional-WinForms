@@ -16,6 +16,7 @@ type ModelSkeleton = {
     AttributeCheckbox: CheckBox
     OperationCheckBox: CheckBox
     ArchetypeCheckBox: CheckBox
+    PropertyView: ListView
     FocusButton: Button
     DefocusButton: Button
     TreeView: TreeView
@@ -40,18 +41,24 @@ module private SkeletonConfiguration =
         split.Panel1MinSize <- 200
         split.Panel2MinSize <- 200
         split.SplitterDistance <- split.Height / 2
+
+    let configureListView (view: ListView) =
+        view.Columns.Add("Property", -1) |> ignore
+        view.Columns.Add("Value", -2) |> ignore
         
 
 module Skeleton =
 
+    let private makeBareTreeView () =
+        new TreeView(Dock = DockStyle.Fill,
+                     BorderStyle = BorderStyle.None,
+                     ShowLines = false,
+                     HideSelection = false,
+                     ItemHeight = 26,
+                     Indent = 22)
+
     let private makeTreeView () =
-        let treeView =
-            new TreeView(Dock = DockStyle.Fill,
-                         BorderStyle = BorderStyle.None,
-                         ShowLines = false,
-                         HideSelection = false,
-                         ItemHeight = 26,
-                         Indent = 22)
+        let treeView = makeBareTreeView ()
 
         treeView.HandleCreated.Add(fun _ ->
             NativeConfiguration.SetWindowTheme(treeView.Handle, "explorer", null)
@@ -98,13 +105,18 @@ module Skeleton =
                            FixedPanel = FixedPanel.None,
                            SplitterWidth = 6)
 
-    let private makePropertyPanel () =
-        new Panel(Dock = DockStyle.Fill,
-                  BackColor = Drawing.Color.White)
-
     let private makeConnectorPanel () =
         new Panel(Dock = DockStyle.Fill,
                   BackColor = Drawing.Color.White)
+
+    let private makePropertyView () =
+        new ListView(Dock = DockStyle.Fill,
+            CheckBoxes = false,
+            LabelEdit = false,
+            Sorting = SortOrder.None,
+            View = View.Details,
+            BorderStyle = BorderStyle.None
+        )   
 
     let private makeForm () =
         new Form(Text = "Klesli tree viewer",
@@ -132,7 +144,8 @@ module Skeleton =
         // tree view, properties a connectors
         let wrapPanel = makeWrapPanel ()
         let treeView = makeTreeView ()
-        let propertyPanel = makePropertyPanel ()
+
+        let propertyView = makePropertyView ()
         let connectorPanel = makeConnectorPanel ()
 
         let mainSplit = makeMainSplit ()
@@ -142,7 +155,7 @@ module Skeleton =
         mainSplit.Panel1.Controls.Add wrapPanel
         mainSplit.Panel2.Controls.Add sideSplit
 
-        sideSplit.Panel1.Controls.Add propertyPanel
+        sideSplit.Panel1.Controls.Add propertyView
         sideSplit.Panel2.Controls.Add connectorPanel
 
         // main form
@@ -154,6 +167,7 @@ module Skeleton =
         form.Load.Add(fun _ ->
             SkeletonConfiguration.configureMainSplit mainSplit
             SkeletonConfiguration.configureSideSplit sideSplit
+            SkeletonConfiguration.configureListView propertyView
         )
 
         // model skeleton
@@ -161,6 +175,7 @@ module Skeleton =
             AttributeCheckbox = attributeCheckbox
             OperationCheckBox = operationCheckbox
             ArchetypeCheckBox = archetypeCheckbox
+            PropertyView = propertyView
             FocusButton = focusButton
             DefocusButton = defocusButton
             TreeView = treeView

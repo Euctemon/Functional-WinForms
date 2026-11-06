@@ -33,7 +33,7 @@ module Behaviour =
             
             state.Focus
             |> Option.defaultValue context.RootId
-            |> Nodes.entityNode state.Show context.Context
+            |> TreeNodeMapping.entityNode state.Show context.Context
             |> Option.map (skeleton.TreeView.Nodes.Add)
             |> ignore
         

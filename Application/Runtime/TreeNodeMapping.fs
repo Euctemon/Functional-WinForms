@@ -6,23 +6,23 @@ type Show =
     | ShowOperations = 2
     | ShowArchetypes = 4
 
-module Nodes =
+module TreeNodeMapping =
 
     open KlesliDatabase
     open KlesliEntities
     open System.Windows.Forms
 
-    let elementNode (klesliElement: KlesliElement) =
-        TreeNode (Text = klesliElement.Name, Tag = klesliElement)
+    let elementNode (element: KlesliElement) =
+        TreeNode (Text = element.Name, Tag = element)
 
-    let attributeNode (klesliAtribute: KlesliAttribute) =
-        TreeNode (Text = klesliAtribute.Name, Tag = klesliAtribute)
+    let attributeNode (atribute: KlesliAttribute) =
+        TreeNode (Text = atribute.Name, Tag = atribute)
 
-    let operationNode (klesliOperation: KlesliOperation) =
-        TreeNode (Text = klesliOperation.Name, Tag = klesliOperation)
+    let operationNode (operation: KlesliOperation) =
+        TreeNode (Text = operation.Name, Tag = operation)
 
-    let archetypeNode (klesliArchetype: KlesliArchetype) =
-        TreeNode (Text = klesliArchetype.Name, Tag = klesliArchetype)
+    let archetypeNode (archetype: KlesliArchetype) =
+        TreeNode (Text = archetype.Name, Tag = archetype)
 
     let rec entityNode (show: Show) (context: Context) (currentId: Id<KlesliElement>) =
         match context.Elements.TryFind currentId with

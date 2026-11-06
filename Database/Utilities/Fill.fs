@@ -156,9 +156,9 @@ module Fill =
     
     let private insertArchetypes (db: KlesliDbContext) =
         db.Archetypes.AddRange
-            [ KlesliArchetype(Name = "Heading", Type = ArchetypeKind.Principal)
-              KlesliArchetype(Name = "Technology", Type = ArchetypeKind.Basic)
-              KlesliArchetype(Name = "Coupling", Type = ArchetypeKind.Mirroring)]
+            [ KlesliArchetype(Name = "Heading", Kind = ArchetypeKind.Principal)
+              KlesliArchetype(Name = "Technology", Kind = ArchetypeKind.Basic)
+              KlesliArchetype(Name = "Coupling", Kind = ArchetypeKind.Mirroring)]
 
         db.SaveChanges() |> ignore
 

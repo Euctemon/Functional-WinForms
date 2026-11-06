@@ -7,42 +7,47 @@ module Wiring =
     open KlesliApplication
     open System.Windows.Forms
     
-    type private FocuseError =
-    | FocusAttribute
-    | FocusOperation
-    | FocusArchetype
-    | EmptyTag
-
-    let private focusAttemptMessage = function
-    | FocusAttribute -> "Cannot focus on attribute"
-    | FocusOperation -> "cannot focus on operation"
-    | FocusArchetype -> "cannot focus on archetype"
-    | EmptyTag -> "Could not resolve the focus"
+    type private Tag =
+    | TagElement of KlesliElement
+    | TagAttribute of KlesliAttribute
+    | TagOperation of KlesliOperation
+    | TagArchetype of KlesliArchetype
+    | TagEmpty
 
     let private retreiveTag (node: TreeNode) =
         match node.Tag with
-        | :? KlesliElement as e -> Ok (Tree.elementId e)
-        | :? KlesliAttribute -> Error FocusAttribute
-        | :? KlesliOperation -> Error FocusOperation
-        | :? KlesliArchetype -> Error FocusArchetype
-        | _ -> Error EmptyTag
+        | :? KlesliElement as element -> TagElement element
+        | :? KlesliAttribute as attribute -> TagAttribute attribute
+        | :? KlesliOperation as operation -> TagOperation operation
+        | :? KlesliArchetype as archetype -> TagArchetype archetype
+        | _ -> TagEmpty
 
     let private selectedNode (treeView: TreeView) =
         treeView.SelectedNode
         |> Option.ofObj
         |> Option.map retreiveTag
-        |> Option.defaultValue (Error EmptyTag)
+        |> Option.defaultValue TagEmpty
 
-    let private dispatchFocus (skeleton: ModelSkeleton) (dispatch: ModelMessage -> unit) =
+    let private dispatchFocusButton (skeleton: ModelSkeleton) (dispatch: ModelMessage -> unit) =
+        let message text = MessageBox.Show(text, "Focus", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                           |> ignore
+
         match selectedNode skeleton.TreeView with
-        | Ok id -> dispatch (FocusClicked id)
-        | Error attempt ->
-            MessageBox.Show(
-                focusAttemptMessage attempt,
-                "Focus",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information)
-            |> ignore
+        | TagElement element -> dispatch (FocusClicked (Tree.elementId element))
+        | TagAttribute _ -> message "Cannot focus on attribute"
+        | TagOperation _ -> message "Cannot focus on operation"
+        | TagArchetype _ -> message "Cannot focus on archetype"
+        | TagEmpty -> message "Focus failed"
+
+    let private dispatchPropertyViewClick (skeleton: ModelSkeleton) (dispatch: ModelMessage -> unit) =
+        match selectedNode skeleton.TreeView with
+        | TagElement element -> ListViewMapping.elementViewFill element skeleton.PropertyView
+        | TagAttribute attribute -> ListViewMapping.attributeViewFill attribute skeleton.PropertyView
+        | TagOperation operation -> ListViewMapping.operationViewFill operation skeleton.PropertyView
+        | TagArchetype archetype -> ListViewMapping.archetypeViewFill archetype skeleton.PropertyView
+        | TagEmpty -> ()
+
+
 
     let wireMainForm (skeleton: ModelSkeleton) (initial: ModelState) : unit =
         let state_ref = ref initial
@@ -54,8 +59,9 @@ module Wiring =
         skeleton.AttributeCheckbox.CheckedChanged.Add(fun _ -> dispatch (AttributesChecked skeleton.AttributeCheckbox.Checked))
         skeleton.OperationCheckBox.CheckedChanged.Add(fun _ -> dispatch (OperationsChecked skeleton.OperationCheckBox.Checked))
         skeleton.ArchetypeCheckBox.CheckedChanged.Add(fun _ -> dispatch (ArchetypesChecked skeleton.ArchetypeCheckBox.Checked))
-
+        
         skeleton.DefocusButton.Click.Add(fun _ -> dispatch DefocusClicked)
-        skeleton.FocusButton.Click.Add(fun _ -> dispatchFocus skeleton dispatch)
+        skeleton.FocusButton.Click.Add(fun _ -> dispatchFocusButton skeleton dispatch)
+        skeleton.TreeView.NodeMouseClick.Add(fun _ -> dispatchPropertyViewClick skeleton dispatch)
         
         Behaviour.render skeleton state_ref.Value
