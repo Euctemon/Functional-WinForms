@@ -17,6 +17,7 @@ type ModelSkeleton = {
     OperationCheckBox: CheckBox
     ArchetypeCheckBox: CheckBox
     PropertyView: ListView
+    ConnectorView: ListView
     FocusButton: Button
     DefocusButton: Button
     TreeView: TreeView
@@ -42,10 +43,14 @@ module private SkeletonConfiguration =
         split.Panel2MinSize <- 200
         split.SplitterDistance <- split.Height / 2
 
-    let configureListView (view: ListView) =
+    let configurePropertyListView (view: ListView) =
         view.Columns.Add("Property", -1) |> ignore
         view.Columns.Add("Value", -2) |> ignore
-        
+
+    let configureConnectorListView (view: ListView) =
+        view.Columns.Add("Name", -1) |> ignore
+        view.Columns.Add("Kind", -1) |> ignore
+        view.Columns.Add("Target", -2) |> ignore
 
 module Skeleton =
 
@@ -111,12 +116,22 @@ module Skeleton =
 
     let private makePropertyView () =
         new ListView(Dock = DockStyle.Fill,
-            CheckBoxes = false,
-            LabelEdit = false,
-            Sorting = SortOrder.None,
-            View = View.Details,
-            BorderStyle = BorderStyle.None
-        )   
+                     CheckBoxes = false,
+                     LabelEdit = false,
+                     Sorting = SortOrder.None,
+                     View = View.Details,
+                     BorderStyle = BorderStyle.None
+        )
+
+    let private makeConnectorView () =
+        new ListView(Dock = DockStyle.Fill,
+                     CheckBoxes = false,
+                     LabelEdit = false,
+                     FullRowSelect = true,
+                     Sorting = SortOrder.None,
+                     View = View.Details,
+                     BorderStyle = BorderStyle.None
+        )
 
     let private makeForm () =
         new Form(Text = "Klesli tree viewer",
@@ -146,7 +161,7 @@ module Skeleton =
         let treeView = makeTreeView ()
 
         let propertyView = makePropertyView ()
-        let connectorPanel = makeConnectorPanel ()
+        let connectorView = makeConnectorView ()
 
         let mainSplit = makeMainSplit ()
         let sideSplit = makeSideSplit ()
@@ -156,7 +171,7 @@ module Skeleton =
         mainSplit.Panel2.Controls.Add sideSplit
 
         sideSplit.Panel1.Controls.Add propertyView
-        sideSplit.Panel2.Controls.Add connectorPanel
+        sideSplit.Panel2.Controls.Add connectorView
 
         // main form
         let form = makeForm ()
@@ -167,7 +182,8 @@ module Skeleton =
         form.Load.Add(fun _ ->
             SkeletonConfiguration.configureMainSplit mainSplit
             SkeletonConfiguration.configureSideSplit sideSplit
-            SkeletonConfiguration.configureListView propertyView
+            SkeletonConfiguration.configurePropertyListView propertyView
+            SkeletonConfiguration.configureConnectorListView connectorView
         )
 
         // model skeleton
@@ -176,6 +192,7 @@ module Skeleton =
             OperationCheckBox = operationCheckbox
             ArchetypeCheckBox = archetypeCheckbox
             PropertyView = propertyView
+            ConnectorView = connectorView
             FocusButton = focusButton
             DefocusButton = defocusButton
             TreeView = treeView

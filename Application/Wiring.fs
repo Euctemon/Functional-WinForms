@@ -39,9 +39,17 @@ module Wiring =
         | TagArchetype _ -> message "Cannot focus on archetype"
         | TagEmpty -> message "Focus failed"
 
-    let private dispatchPropertyViewClick (skeleton: ModelSkeleton) (dispatch: ModelMessage -> unit) =
+    let private dispatchTreeViewClick (skeleton: ModelSkeleton) (state: ModelState) (dispatch: ModelMessage -> unit) =
         match selectedNode skeleton.TreeView with
-        | TagElement element -> ListViewMapping.elementViewFill element skeleton.PropertyView
+        | TagElement element ->
+            ListViewMapping.elementViewFill element skeleton.PropertyView
+
+            match state.Root with
+            | None -> ()
+            | Some rootedNode -> 
+                let foo = rootedNode.Context
+                in ListViewMapping.connectorViewFill element foo skeleton.ConnectorView
+                // dodělat mazání pro atributy a jiné, které pak zvětšují šířku sloupečků
         | TagAttribute attribute -> ListViewMapping.attributeViewFill attribute skeleton.PropertyView
         | TagOperation operation -> ListViewMapping.operationViewFill operation skeleton.PropertyView
         | TagArchetype archetype -> ListViewMapping.archetypeViewFill archetype skeleton.PropertyView
@@ -62,6 +70,6 @@ module Wiring =
         
         skeleton.DefocusButton.Click.Add(fun _ -> dispatch DefocusClicked)
         skeleton.FocusButton.Click.Add(fun _ -> dispatchFocusButton skeleton dispatch)
-        skeleton.TreeView.NodeMouseClick.Add(fun _ -> dispatchPropertyViewClick skeleton dispatch)
+        skeleton.TreeView.NodeMouseClick.Add(fun _ -> dispatchTreeViewClick skeleton state_ref.Value dispatch)
         
         Behaviour.render skeleton state_ref.Value

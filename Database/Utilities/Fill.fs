@@ -224,8 +224,8 @@ module Fill =
 
             match maybeSource, maybeTarget with
             | Some source, Some target -> 
-                let connector = KlesliConnector(Name = $"{source.Name}-{target.Name}")
-                Connect.connectorToElements db connector source target |> ignore
+                let connector = KlesliConnector(Name = $"{source.Name}-{target.Name}", SourceId = source.Id, TargetId = target.Id)
+                Push.connector db connector |> ignore
             | _ -> ()
 
         // shop tree
