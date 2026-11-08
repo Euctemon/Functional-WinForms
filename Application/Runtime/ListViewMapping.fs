@@ -9,26 +9,35 @@ module ListViewMapping =
     open System.Linq
 
     let private itemizeProperty property value =
-        new ListViewItem([| property; value |])
+        new ListViewItem [| property; value |]
 
-    let private itemizeConnector name kind targetName =
-        new ListViewItem([| name; kind; targetName |])
+    let private itemizeConnector connectorName kind elementName =
+        new ListViewItem [| connectorName; kind; elementName |]
 
     let private resizePropertyView (view: ListView) =
+        view.BeginUpdate ()
+        view.AutoResizeColumn(0, ColumnHeaderAutoResizeStyle.HeaderSize)
+        let headerWidth = view.Columns.[0].Width + 10
         view.AutoResizeColumn(0, ColumnHeaderAutoResizeStyle.ColumnContent)
-        let propertyWidth = max view.Columns.[0].Width 60
-        view.Columns.[0].Width <- propertyWidth + 20
+        let contentWidth = view.Columns.[0].Width + 10
+        view.Columns.[0].Width <- (max headerWidth contentWidth)
         view.Columns.[1].Width <- -2
+        view.EndUpdate ()
 
     let private resizeConnectorView (view: ListView) =
-        view.AutoResizeColumn(0, ColumnHeaderAutoResizeStyle.ColumnContent)
-        let nameWidth = max view.Columns.[0].Width 60
-        let kindWidth = max view.Columns.[1].Width 60
-        view.Columns.[0].Width <- nameWidth + 20
-        view.Columns.[1].Width <- kindWidth + 20
-        view.Columns.[2].Width <- -2
+        view.BeginUpdate ()
 
-    let elementViewFill (element: KlesliElement) (view: ListView) =
+        for i in 0 .. 1 do
+            view.AutoResizeColumn(i, ColumnHeaderAutoResizeStyle.HeaderSize)
+            let headerWidth = view.Columns.[i].Width + 10
+            view.AutoResizeColumn(i, ColumnHeaderAutoResizeStyle.ColumnContent)
+            let contentWidth = view.Columns.[i].Width + 10
+            view.Columns.[i].Width <- (max headerWidth contentWidth)
+
+        view.Columns.[2].Width <- -2
+        view.EndUpdate ()
+
+    let elementPropertiesFill (element: KlesliElement) (view: ListView) =
         view.Items.Clear ()
         view.Items.AddRange [|
             itemizeProperty "name" element.Name
@@ -38,8 +47,7 @@ module ListViewMapping =
 
         resizePropertyView view
 
-
-    let attributeViewFill (attribute: KlesliAttribute) (view: ListView) =
+    let attributePropertiesFill (attribute: KlesliAttribute) (view: ListView) =
         view.Items.Clear ()
         view.Items.AddRange [|
             itemizeProperty "name" attribute.Name
@@ -49,7 +57,7 @@ module ListViewMapping =
 
         resizePropertyView view
 
-    let operationViewFill (operation: KlesliOperation) (view: ListView) =
+    let operationPropertiesFill (operation: KlesliOperation) (view: ListView) =
         view.Items.Clear ()
         view.Items.AddRange [|
             itemizeProperty "name" operation.Name
@@ -59,7 +67,7 @@ module ListViewMapping =
 
         resizePropertyView view
 
-    let archetypeViewFill (archetype: KlesliArchetype) (view: ListView) =
+    let archetypePropertiesFill (archetype: KlesliArchetype) (view: ListView) =
         view.Items.Clear ()
         view.Items.AddRange [|
             itemizeProperty "name" archetype.Name
@@ -68,21 +76,43 @@ module ListViewMapping =
 
         resizePropertyView view
 
-    
+    let emptyPropertiesClear (view: ListView) =
+        view.Items.Clear ()
+        resizePropertyView view
 
+    let private tryBindSource (context: Context) (connector: KlesliConnector) =
+        context.Elements.TryFind (Tree.sourceId connector)
+        |> Option.map (fun node -> connector.Name, ConnectorKind.toString connector.Kind, node.Element.Name)
 
-    let connectorViewFill (element: KlesliElement) (context: Context) (view: ListView) =
+    let private tryBindTarget (context: Context) (connector: KlesliConnector) =
+        context.Elements.TryFind (Tree.targetId connector)
+        |> Option.map (fun node -> connector.Name, ConnectorKind.toString connector.Kind, node.Element.Name)
+
+    let inConnectorViewFill (element: KlesliElement) (context: Context) (view: ListView) =
         view.Items.Clear ()
 
-        let m = context.Connectors.Values.Where (fun c -> c.SourceId = element.Id)
-                |> Seq.map (fun c -> 
-                    let target = context.Elements.TryFind (Id(c.TargetId))
-                                 |> Option.map (fun node -> node.Element.Name)
-                                 |> Option.defaultValue ""
-
-                    itemizeConnector c.Name (ConnectorKind.toString c.Kind) target)
-                |> Seq.toArray
-
-        view.Items.AddRange m
+        context.Connectors.Values.Where (fun c -> c.TargetId = element.Id)
+        |> Seq.choose (tryBindSource context)
+        |> Seq.map ( fun (a, b, c) -> itemizeConnector a b c)
+        |> Seq.toArray
+        |> fun array -> view.Items.AddRange array
 
         resizeConnectorView view
+
+    let outConnectorViewFill (element: KlesliElement) (context: Context) (view: ListView) =
+        view.Items.Clear ()
+
+        context.Connectors.Values.Where (fun c -> c.SourceId = element.Id)
+        |> Seq.choose (tryBindTarget context)
+        |> Seq.map ( fun (a, b, c) -> itemizeConnector a b c)
+        |> Seq.toArray
+        |> fun array -> view.Items.AddRange array
+
+        resizeConnectorView view
+
+    let connectorViewsClear (inView: ListView) (outView: ListView) =
+        inView.Items.Clear ()
+        outView.Items.Clear ()
+
+        resizeConnectorView inView
+        resizeConnectorView outView

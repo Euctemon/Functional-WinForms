@@ -1,11 +1,5 @@
 ﻿namespace KlesliApplication
 
-[<System.Flags>]
-type Show =
-    | ShowAttributes = 1
-    | ShowOperations = 2
-    | ShowArchetypes = 4
-
 module TreeNodeMapping =
 
     open KlesliDatabase

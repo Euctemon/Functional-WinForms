@@ -27,6 +27,10 @@ module Tree =
 
     let connectorId (connector: KlesliConnector) : Id<KlesliConnector> = Id connector.Id
 
+    let targetId (connector: KlesliConnector) : Id<KlesliElement> = Id connector.TargetId
+
+    let sourceId (connector: KlesliConnector) : Id<KlesliElement> = Id connector.SourceId
+
     let initContext () : Context = {
         Elements = Map.empty
         Children = Map.empty

@@ -21,6 +21,7 @@
     <Compile Include="Database\Tree\Tree.fs" />
     <Compile Include="Database\Utilities\Dump.fs" />
     <Compile Include="Database\Utilities\Fill.fs" />
+    <Compile Include="Application\ModelTypes.fs" />
     <Compile Include="Application\Runtime\ListViewMapping.fs" />
     <Compile Include="Application\Runtime\TreeNodeMapping.fs" />
     <Compile Include="Application\Skeleton.fs" />

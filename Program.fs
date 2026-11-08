@@ -31,6 +31,7 @@ let main _ =
     let state = {
         Show = KlesliApplication.Show.ShowAttributes ||| KlesliApplication.Show.ShowOperations ||| KlesliApplication.Show.ShowArchetypes
         Root = root
+        ClickedNode = None
         Focus = None
     }
 
