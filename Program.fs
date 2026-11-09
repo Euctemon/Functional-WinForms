@@ -29,10 +29,10 @@ let main _ =
                |> Option.map (Tree.Untracked.fetchRootedNode context)
 
     let state = {
-        Show = KlesliApplication.Show.ShowAttributes ||| KlesliApplication.Show.ShowOperations ||| KlesliApplication.Show.ShowArchetypes
-        Root = root
-        ClickedNode = None
-        Focus = None
+        ShowFilter = KlesliApplication.ShowFilter.ShowAttributes ||| KlesliApplication.ShowFilter.ShowOperations ||| KlesliApplication.ShowFilter.ShowArchetypes
+        LoadedNode = root
+        SelectedNode = None
+        FocusedNode = None
     }
 
     let skeleton = KlesliApplication.Skeleton.makeSkeleton ()

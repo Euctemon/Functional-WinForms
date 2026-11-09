@@ -5,7 +5,7 @@ open System.Windows.Forms
 open KlesliDatabase
 
 [<System.Flags>]
-type Show =
+type ShowFilter =
     | ShowAttributes = 1
     | ShowOperations = 2
     | ShowArchetypes = 4
@@ -22,14 +22,14 @@ type ModelMessage =
     | OperationsChecked of bool
     | ArchetypesChecked of bool
     | NodeClicked of TreeTag
-    | FocusClicked of TreeTag
+    | FocusClicked
     | DefocusClicked
 
 type ModelState = {
-    Show: Show
-    Root: RootedNode option
-    ClickedNode: TreeTag option
-    Focus: Id<KlesliElement> option
+    ShowFilter: ShowFilter
+    LoadedNode: RootedNode option
+    SelectedNode: TreeTag option
+    FocusedNode: Id<KlesliElement> option
 }
 
 type ModelSkeleton = {
