@@ -123,15 +123,15 @@ module Skeleton =
         let outwardView = makeConnectorView ()
 
         inwardView.Columns.AddRange [|
-            new ColumnHeader(Text = "Name", Width = 50)
-            new ColumnHeader(Text = "Kind", Width = 50)
-            new ColumnHeader(Text = "Source", Width = 50)
+            new ColumnHeader(Text = "Name", Width = 10)
+            new ColumnHeader(Text = "Kind", Width = 10)
+            new ColumnHeader(Text = "Source", Width = 10)
         |]
 
         outwardView.Columns.AddRange [|
-            new ColumnHeader(Text = "Name", Width = 50)
-            new ColumnHeader(Text = "Kind", Width = 50)
-            new ColumnHeader(Text = "Target", Width = 50)
+            new ColumnHeader(Text = "Name", Width = 10)
+            new ColumnHeader(Text = "Kind", Width = 10)
+            new ColumnHeader(Text = "Target", Width = 10)
         |]
 
         outwardTab.Controls.Add outwardView

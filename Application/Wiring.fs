@@ -19,22 +19,25 @@ module Wiring =
     let private showFocusRefusal (text: string) =
         MessageBox.Show(text, "Focus", MessageBoxButtons.OK, MessageBoxIcon.Information)
         |> ignore
+
+    let private emptyState = {
+        ShowFilter = ShowFilter.ShowAttributes ||| ShowFilter.ShowOperations ||| ShowFilter.ShowArchetypes
+        LoadedNode = None
+        SelectedNode = None
+        FocusedNode = None
+    }
  
     let wireMainForm (skeleton: ModelSkeleton) (initial: ModelState) : unit =
         let state = ref initial
- 
-        // True while render/patch writes to the controls. Any event raised then
-        // (AfterSelect from Nodes.Clear or from setting SelectedNode, ...) is an echo
-        // of our own write, not user input, so it is dropped.
         let rendering = ref false
- 
+
         let dispatch (message: ModelMessage) =
             if not rendering.Value then
-                let old = state.Value
-                state.Value <- Behaviour.Update.updateModelState message old
+                let currentState = state.Value
+                state.Value <- Behaviour.Update.updateModelState message currentState
                 rendering.Value <- true
-                try Behaviour.Render.patch skeleton old state.Value
-                finally rendering.Value <- false
+                Behaviour.Render.render skeleton currentState state.Value
+                rendering.Value <- false
  
         skeleton.AttributeCheckbox.CheckedChanged.Add(fun _ ->
             dispatch (AttributesChecked skeleton.AttributeCheckbox.Checked)
@@ -61,7 +64,15 @@ module Wiring =
             | Some problem -> showFocusRefusal problem
             | None -> dispatch FocusClicked
         )
+
+        skeleton.OutConnectorView.SizeChanged.Add(fun _ ->
+            ListViewMapping.resizeConnectorView skeleton.OutConnectorView
+        )
+
+        skeleton.InConnectorView.SizeChanged.Add(fun _ ->
+            ListViewMapping.resizeConnectorView skeleton.InConnectorView
+        )
  
         rendering.Value <- true
-        try Behaviour.Render.render skeleton state.Value
-        finally rendering.Value <- false
+        Behaviour.Render.render skeleton emptyState state.Value
+        rendering.Value <- false

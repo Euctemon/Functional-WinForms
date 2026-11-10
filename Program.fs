@@ -25,18 +25,18 @@ let main _ =
     context.Database.EnsureCreated() |> ignore
     Fill.seedDatabase context
 
-    let root = Pull.Untracked.elementById context 1
-               |> Option.map (Tree.Untracked.fetchRootedNode context)
-
-    let state = {
-        ShowFilter = KlesliApplication.ShowFilter.ShowAttributes ||| KlesliApplication.ShowFilter.ShowOperations ||| KlesliApplication.ShowFilter.ShowArchetypes
-        LoadedNode = root
-        SelectedNode = None
-        FocusedNode = None
-    }
-
-    let skeleton = KlesliApplication.Skeleton.makeSkeleton ()
-    let wiring = KlesliApplication.Wiring.wireMainForm skeleton state
+    match Pull.Untracked.elementById context 1 with
+    | None -> 0
+    | Some element ->
+        let rootedNode = Tree.Untracked.fetchRootedNode context element
+        let state = {
+            ShowFilter = ShowFilter.ShowAttributes ||| ShowFilter.ShowOperations ||| ShowFilter.ShowArchetypes
+            LoadedNode = Some rootedNode
+            SelectedNode = None
+            FocusedNode = None
+        }
+        let skeleton = KlesliApplication.Skeleton.makeSkeleton ()
+        let wiring = KlesliApplication.Wiring.wireMainForm skeleton state
     
-    Application.Run skeleton.Form
-    0
+        Application.Run skeleton.Form
+        0

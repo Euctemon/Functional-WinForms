@@ -24,7 +24,7 @@ module ListViewMapping =
         view.Columns.[1].Width <- -2
         view.EndUpdate ()
 
-    let private resizeConnectorView (view: ListView) =
+    let resizeConnectorView (view: ListView) =
         view.BeginUpdate ()
 
         for i in 0 .. 1 do
@@ -76,7 +76,7 @@ module ListViewMapping =
 
         resizePropertyView view
 
-    let emptyPropertiesClear (view: ListView) =
+    let clearProperties (view: ListView) =
         view.Items.Clear ()
         resizePropertyView view
 
@@ -88,7 +88,7 @@ module ListViewMapping =
         context.Elements.TryFind (Tree.targetId connector)
         |> Option.map (fun node -> connector.Name, ConnectorKind.toString connector.Kind, node.Element.Name)
 
-    let inConnectorViewFill (element: KlesliElement) (context: Context) (view: ListView) =
+    let inwardConnectorsFill (element: KlesliElement) (context: Context) (view: ListView) =
         view.Items.Clear ()
 
         context.Connectors.Values.Where (fun c -> c.TargetId = element.Id)
@@ -99,7 +99,7 @@ module ListViewMapping =
 
         resizeConnectorView view
 
-    let outConnectorViewFill (element: KlesliElement) (context: Context) (view: ListView) =
+    let outwardConnectorsFill (element: KlesliElement) (context: Context) (view: ListView) =
         view.Items.Clear ()
 
         context.Connectors.Values.Where (fun c -> c.SourceId = element.Id)
@@ -110,9 +110,7 @@ module ListViewMapping =
 
         resizeConnectorView view
 
-    let connectorViewsClear (inView: ListView) (outView: ListView) =
-        inView.Items.Clear ()
-        outView.Items.Clear ()
-
-        resizeConnectorView inView
-        resizeConnectorView outView
+    let connectorsClear (view: ListView) =
+        view.Items.Clear ()
+        resizeConnectorView view
+        

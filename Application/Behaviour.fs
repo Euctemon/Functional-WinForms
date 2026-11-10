@@ -44,17 +44,25 @@ module Behaviour =
 
     module Render =
 
-        let private loadedNodeChanged (old: ModelState) (next: ModelState) =
-            match old.LoadedNode, next.LoadedNode with
+        let rec private findNode (tag: TreeTag) (nodes: TreeNodeCollection) =
+            nodes
+            |> Seq.cast<TreeNode>
+            |> Seq.tryPick (fun node ->
+                if TreeNodeMapping.tagOf node = tag
+                then Some node
+                else findNode tag node.Nodes)
+
+        let private loadedNodeChanged (old: ModelState) (current: ModelState) =
+            match old.LoadedNode, current.LoadedNode with
             | None, None -> false
             | None, Some _ -> true
             | Some _, None -> true
-            | Some oldRoot, Some newRoot -> oldRoot.RootId = newRoot.RootId
+            | Some oldRoot, Some newRoot -> oldRoot.RootId <> newRoot.RootId
 
-        let private treeChanged (old: ModelState) (next: ModelState) =
-            old.ShowFilter <> next.ShowFilter ||
-            old.FocusedNode <> next.FocusedNode ||
-            loadedNodeChanged old next
+        let private treeChanged (old: ModelState) (current: ModelState) =
+            old.ShowFilter <> current.ShowFilter ||
+            old.FocusedNode <> current.FocusedNode ||
+            loadedNodeChanged old current
 
         let private renderTree (skeleton: ModelSkeleton) (state: ModelState) =
             skeleton.TreeView.BeginUpdate ()
@@ -78,63 +86,56 @@ module Behaviour =
             | TagAttribute attribute -> ListViewMapping.attributePropertiesFill attribute skeleton.PropertyView
             | TagOperation operation -> ListViewMapping.operationPropertiesFill operation skeleton.PropertyView
             | TagArchetype archetype -> ListViewMapping.archetypePropertiesFill archetype skeleton.PropertyView
-            | TagEmpty -> ListViewMapping.emptyPropertiesClear skeleton.PropertyView
+            | TagEmpty -> ListViewMapping.clearProperties skeleton.PropertyView
 
         let private renderConnectors (skeleton: ModelSkeleton) (context: Context) (tag: TreeTag) =
-            match tag with
-            | TagElement element ->
-                    ListViewMapping.inConnectorViewFill element context skeleton.InConnectorView
-                    ListViewMapping.outConnectorViewFill element context skeleton.OutConnectorView
-            | TagAttribute attribute -> ListViewMapping.connectorViewsClear skeleton.InConnectorView skeleton.OutConnectorView
-            | TagOperation operation -> ListViewMapping.connectorViewsClear skeleton.InConnectorView skeleton.OutConnectorView
-            | TagArchetype archetype -> ListViewMapping.connectorViewsClear skeleton.InConnectorView skeleton.OutConnectorView
-            | TagEmpty -> ListViewMapping.connectorViewsClear skeleton.InConnectorView skeleton.OutConnectorView
+            let maybeElement =
+                match tag with
+                | TagElement element -> Some element
+                | _ -> None
+
+            match maybeElement with
+            | Some element ->
+                ListViewMapping.inwardConnectorsFill element context skeleton.InConnectorView
+                ListViewMapping.outwardConnectorsFill element context skeleton.OutConnectorView
+            | None ->
+                ListViewMapping.connectorsClear skeleton.InConnectorView
+                ListViewMapping.connectorsClear skeleton.OutConnectorView
 
         let private renderPanels (skeleton: ModelSkeleton) (state: ModelState) =
-            let tag = state.SelectedNode
-                      |> Option.defaultValue TagEmpty
-        
-            renderProperties skeleton tag
+            let selected = state.SelectedNode |> Option.defaultValue TagEmpty
+            
+            renderProperties skeleton selected
 
             match state.LoadedNode with
-            | Some root -> renderConnectors skeleton root.Context tag
-            | None -> ListViewMapping.connectorViewsClear skeleton.InConnectorView skeleton.OutConnectorView
+            | Some root -> renderConnectors skeleton root.Context selected
+            | None ->
+                ListViewMapping.connectorsClear skeleton.InConnectorView
+                ListViewMapping.connectorsClear skeleton.OutConnectorView
 
-        let rec private findNode (tag: TreeTag) (nodes: TreeNodeCollection) =
-            nodes
-            |> Seq.cast<TreeNode>
-            |> Seq.tryPick (fun node ->
-                if TreeNodeMapping.tagOf node = tag
-                then Some node
-                else findNode tag node.Nodes)
 
-        let private syncSelection (skeleton: ModelSkeleton) (state: ModelState) =
+        let private synchronizeSelectedNode (skeleton: ModelSkeleton) (state: ModelState) =
             let tree = skeleton.TreeView
-            let wanted = state.SelectedNode |> Option.bind (fun tag -> findNode tag tree.Nodes)
+            let wanted = state.SelectedNode
+                         |> Option.bind (fun tag -> findNode tag tree.Nodes)
+                         |> Option.toObj
  
-            if Option.ofObj tree.SelectedNode <> wanted then
-                tree.SelectedNode <- Option.toObj wanted
+            if tree.SelectedNode <> wanted
+            then tree.SelectedNode <- wanted
 
-        let render (skeleton: ModelSkeleton) (state: ModelState) : unit =
-            renderTree skeleton state
-            syncSelection skeleton state
-            renderPanels skeleton state
+        let render (skeleton: ModelSkeleton) (old: ModelState) (current: ModelState) : unit =
+            let treeChanged = treeChanged old current
+
+            // Vykreslím strom, pokud se načte či se klikne na operace / atributy / archetypy 
+            if treeChanged
+            then renderTree skeleton current
  
-        /// Re-renders only what changed between two states.
-        ///
-        /// Dependencies (keep in sync when ModelState gets a new field):
-        ///   tree nodes      <- ShowFilter, FocusedNode, LoadedNode
-        ///   tree selection  <- SelectedNode, and any tree rebuild (it wipes the selection)
-        ///   side panels     <- SelectedNode, LoadedNode
-        let patch (skeleton: ModelSkeleton) (old: ModelState) (next: ModelState) : unit =
-            let rebuilt = treeChanged old next
+            // Sesynchronizuji vybraný uzel v UI, pokud uživatel klikl na nový či se sestavil strom
+            if treeChanged || old.SelectedNode <> current.SelectedNode
+            then synchronizeSelectedNode skeleton current
  
-            if rebuilt then
-                renderTree skeleton next
- 
-            if rebuilt || old.SelectedNode <> next.SelectedNode then
-                syncSelection skeleton next
- 
-            if old.SelectedNode <> next.SelectedNode || loadedNodeChanged old next then
-                renderPanels skeleton next
+            // Zobrazím vlastnosti a případně vazby, pokud se načetl
+            // nový strom či pokud uživatel klikl na nový uzel
+            if old.SelectedNode <> current.SelectedNode || loadedNodeChanged old current
+            then renderPanels skeleton current
  
