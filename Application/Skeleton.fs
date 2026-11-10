@@ -32,24 +32,36 @@ module private SkeletonUnits =
         new Panel(Dock = DockStyle.Fill,
                   BackColor = Drawing.Color.White,
                   Padding = Padding(10,10,10,10),
-                  Margin = Padding(10,10,10,10))
+                  Margin = Padding(3,3,3,3))
 
     let makeCheckbox (text: string) (check: bool) =
         new CheckBox(Text = text,
                      Checked = check,
                      AutoSize = true,
-                     Margin = Padding(0,0,24,0))
+                     Padding = Padding(3,3,3,3),
+                     Margin = Padding(3,3,3,3))
 
     let makeButton (text: string) =
         new Button(Text = text,
                    AutoSize = true,
-                   Margin = Padding(0,0,24,0))
+                   Padding = Padding(3,3,3,3),
+                   Margin = Padding(3,3,3,3))
+
+    let makeFlowPanel () =
+        new FlowLayoutPanel(Dock = DockStyle.Fill,
+                            AutoSize = true,
+                            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                            WrapContents = false,
+                            Margin = Padding.Empty,
+                            Padding = Padding.Empty,
+                            BackColor = Drawing.Color.WhiteSmoke)
 
     let makeUpperPanel () =
-        new FlowLayoutPanel(Dock = DockStyle.Top,
-                            Height = 70,
-                            Padding = Padding(16, 14, 16, 8),
-                            BackColor = Drawing.Color.WhiteSmoke)
+        new TableLayoutPanel(Dock = DockStyle.Top,
+                             AutoSize = true,
+                             AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                             Padding = Padding(10,10,10,10),
+                             BackColor = Drawing.Color.WhiteSmoke)
 
     // levý panel si drží svoji velikost
     let makeMainSplit () =
@@ -92,6 +104,7 @@ module private SkeletonUnits =
     let makeForm () =
         new Form(Text = "Klesli tree viewer",
                  ClientSize = Drawing.Size(800, 800),
+                 MinimumSize = Drawing.Size(500, 300),
                  StartPosition = FormStartPosition.CenterScreen)
 
 module Skeleton =
@@ -103,17 +116,27 @@ module Skeleton =
         let attributeCheckbox = makeCheckbox "Attributes" true
         let operationCheckbox = makeCheckbox "Operations" true
         let archetypeCheckbox = makeCheckbox "Archetypes" true
-        let focusButton = makeButton "Focus"
-        let defocusButton = makeButton "Defocus"
-        let optionsPanel = makeUpperPanel ()
-        
-        optionsPanel.Controls.AddRange [|
+        let checkBoxPanel = makeFlowPanel ()
+        checkBoxPanel.Controls.AddRange [|
             attributeCheckbox :> Control
             operationCheckbox :> Control
             archetypeCheckbox :> Control
+        |]
+
+        let focusButton = makeButton "Focus"
+        let defocusButton = makeButton "Defocus"
+        let buttonPanel = makeFlowPanel ()
+        buttonPanel.Controls.AddRange [|
             focusButton :> Control
             defocusButton :> Control
         |]
+        
+        let settingsPanel = makeUpperPanel ()
+        settingsPanel.ColumnStyles.Add (ColumnStyle(SizeType.AutoSize)) |> ignore
+        settingsPanel.RowStyles.Add (RowStyle(SizeType.AutoSize)) |> ignore
+        settingsPanel.RowStyles.Add (RowStyle(SizeType.AutoSize)) |> ignore
+        settingsPanel.Controls.Add(checkBoxPanel, 0, 0)
+        settingsPanel.Controls.Add(buttonPanel, 0, 1)
 
         // connectors
         let tabControl = makeTabControl ()
@@ -166,8 +189,8 @@ module Skeleton =
         let form = makeForm ()
 
         form.Controls.Add mainSplit
-        form.Controls.Add optionsPanel
-        
+        form.Controls.Add settingsPanel
+
         form.Load.Add(fun _ ->
             SkeletonConfiguration.configureMainSplit mainSplit
             SkeletonConfiguration.configureSideSplit sideSplit
