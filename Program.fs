@@ -17,24 +17,28 @@ let main _ =
     let connection = new SqliteConnection("Data Source=:memory:;Foreign Keys= true")
     connection.Open()
 
-    let context = DbContextOptionsBuilder<KlesliDbContext>()
-                    .UseSqlite(connection)
-                    .Options
-                    |> fun o -> new KlesliDbContext(o)
+    let dbContext = DbContextOptionsBuilder<KlesliDbContext>()
+                     .UseSqlite(connection)
+                     .Options
+                     |> fun o -> new KlesliDbContext(o)
     
-    context.Database.EnsureCreated() |> ignore
-    Fill.seedDatabase context
+    dbContext.Database.EnsureCreated() |> ignore
+    Fill.seedDatabase dbContext
 
-    match Pull.Untracked.elementById context 1 with
+    match Pull.Untracked.elementById dbContext 1 with
     | None -> 0
     | Some element ->
-        let rootedNode = Tree.Untracked.fetchRootedNode context element
+        let context = Tree.Untracked.addContext dbContext (Tree.emptyContext ()) element
+
         let state = {
             ShowFilter = ShowFilter.ShowAttributes ||| ShowFilter.ShowOperations ||| ShowFilter.ShowArchetypes
-            LoadedNode = Some rootedNode
-            SelectedNode = None
-            FocusedNode = None
+            Root = Tree.elementId element
+            Context = context
+            SelectedNodeTag = NodeTag.EmptyTag
+            FocusedNodeTag = NodeTag.EmptyTag
+            ConnectorNodeTag = NodeTag.EmptyTag
         }
+
         let skeleton = KlesliApplication.Skeleton.makeSkeleton ()
         let wiring = KlesliApplication.Wiring.wireMainForm skeleton state
     

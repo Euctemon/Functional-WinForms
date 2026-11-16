@@ -8,13 +8,12 @@ module Wiring =
     open System.Windows.Forms
 
     let private checkFocusState (state: ModelState) =
-        match state.SelectedNode with
-        | Some (TagElement _) -> None
-        | Some (TagAttribute _) -> Some "Cannot focus on attribute"
-        | Some (TagOperation _) -> Some "Cannot focus on operation"
-        | Some (TagArchetype _) -> Some "Cannot focus on archetype"
-        | Some TagEmpty -> Some "Select an element to focus"
-        | None -> Some "Select an element to focus"
+        match state.SelectedNodeTag with
+        | ElementTag _ -> None
+        | AttributeTag _ -> Some "Cannot focus on attribute"
+        | OperationTag _ -> Some "Cannot focus on operation"
+        | ArchetypeTag _ -> Some "Cannot focus on archetype"
+        | EmptyTag -> Some "Select an element to focus"
 
     let private showFocusRefusal (text: string) =
         MessageBox.Show(text, "Focus", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -22,9 +21,11 @@ module Wiring =
 
     let private emptyState = {
         ShowFilter = ShowFilter.ShowAttributes ||| ShowFilter.ShowOperations ||| ShowFilter.ShowArchetypes
-        LoadedNode = None
-        SelectedNode = None
-        FocusedNode = None
+        Root = Id -1
+        Context = Tree.emptyContext ()
+        SelectedNodeTag = EmptyTag
+        FocusedNodeTag = EmptyTag
+        ConnectorNodeTag = EmptyTag
     }
  
     let wireMainForm (skeleton: ModelSkeleton) (initial: ModelState) : unit =
@@ -69,8 +70,16 @@ module Wiring =
             ListViewMapping.resizeConnectorView skeleton.OutConnectorView
         )
 
-        skeleton.InConnectorView.SizeChanged.Add(fun _ ->
-            ListViewMapping.resizeConnectorView skeleton.InConnectorView
+        skeleton.OutConnectorView.ItemSelectionChanged.Add(fun e ->
+            match e.IsSelected, e.Item with
+            | true, item -> dispatch (ConnectorClicked (ListViewMapping.otherEndOf item))
+            | _ -> ()
+        )
+
+        skeleton.InConnectorView.ItemSelectionChanged.Add(fun e ->
+            match e.IsSelected, e.Item with
+            | true, item -> dispatch (ConnectorClicked (ListViewMapping.otherEndOf item))
+            | _ -> ()
         )
  
         rendering.Value <- true

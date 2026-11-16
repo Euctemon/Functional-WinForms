@@ -10,26 +10,29 @@ type ShowFilter =
     | ShowOperations = 2
     | ShowArchetypes = 4
 
-type TreeTag =
-    | TagElement of KlesliElement
-    | TagAttribute of KlesliAttribute
-    | TagOperation of KlesliOperation
-    | TagArchetype of KlesliArchetype
-    | TagEmpty
+type NodeTag =
+    | ElementTag of Id<KlesliElement>
+    | AttributeTag of Id<KlesliAttribute>
+    | OperationTag of Id<KlesliOperation>
+    | ArchetypeTag of Id<KlesliArchetype>
+    | EmptyTag
 
 type ModelMessage =
     | AttributesChecked of bool
     | OperationsChecked of bool
     | ArchetypesChecked of bool
-    | NodeClicked of TreeTag
+    | NodeClicked of NodeTag
+    | ConnectorClicked of NodeTag
     | FocusClicked
     | DefocusClicked
 
 type ModelState = {
     ShowFilter: ShowFilter
-    LoadedNode: RootedNode option
-    SelectedNode: TreeTag option
-    FocusedNode: Id<KlesliElement> option
+    Root: Id<KlesliElement>
+    Context: Context
+    SelectedNodeTag: NodeTag
+    FocusedNodeTag: NodeTag
+    ConnectorNodeTag: NodeTag
 }
 
 type ModelSkeleton = {
