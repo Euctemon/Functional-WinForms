@@ -5,7 +5,6 @@ module TreeNodeMapping =
     open KlesliDatabase
     open KlesliEntities
     open System.Windows.Forms
-    open System.Linq
 
     let tagOf (maybeNode: TreeNode | null) =
         match maybeNode with

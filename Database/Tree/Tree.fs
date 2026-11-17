@@ -1,7 +1,6 @@
 ﻿namespace KlesliDatabase
 
 open KlesliEntities
-open System.Linq
 
 type Bindings = {
     Children: Id<KlesliElement> list

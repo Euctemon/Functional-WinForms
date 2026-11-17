@@ -1,9 +1,6 @@
 ﻿namespace KlesliDatabase
 
-open System
-open System.Collections.Generic
 open Microsoft.EntityFrameworkCore
-open Microsoft.Data.Sqlite
 open KlesliEntities
 open KlesliProperties
 
@@ -18,12 +15,12 @@ type KlesliDbContext(options: DbContextOptions<KlesliDbContext>) =
 
     // Sledování entity je defaultně vypnuté. To znamená, že vrácená entitu nelze
     // změnit a uložit, což je výhodné pro pouhé zobrazení ve vizuální části.
-    override this.OnConfiguring (optionsBuilder: DbContextOptionsBuilder): unit = 
+    override _.OnConfiguring (optionsBuilder: DbContextOptionsBuilder): unit = 
         optionsBuilder
             .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
             |> ignore
 
-    override this.OnModelCreating(modelBuilder: ModelBuilder) =
+    override _.OnModelCreating(modelBuilder: ModelBuilder) =
         modelBuilder
             .Entity<KlesliElement>()
             .HasOne<KlesliElement>()
@@ -76,7 +73,7 @@ type KlesliDbContext(options: DbContextOptions<KlesliDbContext>) =
             .OnDelete(DeleteBehavior.Restrict) // refuse to delete an element that has connectors
             |> ignore
 
-    override this.ConfigureConventions(configurationBuilder: ModelConfigurationBuilder) =
+    override _.ConfigureConventions(configurationBuilder: ModelConfigurationBuilder) =
         configurationBuilder
             .Properties<Status>()
             .HaveConversion<StatusConverter>()

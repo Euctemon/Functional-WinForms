@@ -1,10 +1,6 @@
 ﻿open Microsoft.Data.Sqlite
 open Microsoft.EntityFrameworkCore
-open KlesliEntities
 open KlesliDatabase
-open System
-open System.IO
-open System.Drawing
 open System.Windows.Forms
 open KlesliApplication
 
@@ -13,6 +9,7 @@ let main _ =
     Application.SetHighDpiMode HighDpiMode.PerMonitorV2 |> ignore
     Application.EnableVisualStyles()
     Application.SetDefaultFont(new System.Drawing.Font("Segoe UI", 9f))
+    Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
     
     let connection = new SqliteConnection("Data Source=:memory:;Foreign Keys= true")
     connection.Open()
@@ -34,13 +31,13 @@ let main _ =
             ShowFilter = ShowFilter.ShowAttributes ||| ShowFilter.ShowOperations ||| ShowFilter.ShowArchetypes
             Root = Tree.elementId element
             Context = context
-            SelectedNodeTag = NodeTag.EmptyTag
-            FocusedNodeTag = NodeTag.EmptyTag
-            ConnectorNodeTag = NodeTag.EmptyTag
+            SelectedNodeTag = EmptyTag
+            FocusedNodeTag = EmptyTag
+            ConnectorNodeTag = EmptyTag
         }
 
-        let skeleton = KlesliApplication.Skeleton.makeSkeleton ()
-        let wiring = KlesliApplication.Wiring.wireMainForm skeleton state
+        let skeleton = Skeleton.makeSkeleton ()
+        let _ = Wiring.wireMainForm skeleton state
     
         Application.Run skeleton.Form
         0

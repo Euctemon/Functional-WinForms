@@ -1,10 +1,7 @@
 ﻿namespace KlesliApplication
 
-open KlesliEntities
-open KlesliDatabase
 open System
 open System.Windows.Forms
-open System.Runtime.InteropServices
 
 module private SkeletonConfiguration =
 
@@ -38,13 +35,15 @@ module private SkeletonUnits =
         new CheckBox(Text = text,
                      Checked = check,
                      AutoSize = true,
+                     Appearance = Appearance.ToggleSwitch,
+                     BackColor = Drawing.Color.WhiteSmoke,
                      Padding = Padding(3,3,3,3),
                      Margin = Padding(3,3,3,3))
 
     let makeButton (text: string) =
         new Button(Text = text,
                    AutoSize = true,
-                   Padding = Padding(3,3,3,3),
+                   Padding = Padding.Empty,
                    Margin = Padding(3,3,3,3))
 
     let makeFlowPanel () =

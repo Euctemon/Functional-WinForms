@@ -2,9 +2,7 @@
 
 module Dump =
     
-    open System.Text
     open Microsoft.Data.Sqlite
-    open Microsoft.EntityFrameworkCore
 
     let private formatField (reader: SqliteDataReader) (i: int) =
         if reader.IsDBNull i

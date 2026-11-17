@@ -2,7 +2,6 @@
 
 module Behaviour =
 
-    open KlesliEntities
     open KlesliDatabase
     open System.Drawing
     open System.Windows.Forms
@@ -39,7 +38,7 @@ module Behaviour =
                     else state
                 | FocusClicked ->
                     match state.SelectedNodeTag with
-                    | ElementTag element -> { state with FocusedNodeTag = state.SelectedNodeTag }
+                    | ElementTag _ -> { state with FocusedNodeTag = state.SelectedNodeTag }
                     | _ -> state
                 | DefocusClicked -> { state with FocusedNodeTag = EmptyTag }
                 | ConnectorClicked tag -> { state with ConnectorNodeTag = tag }
